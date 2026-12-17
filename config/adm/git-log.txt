@@ -1,0 +1,4 @@
+$ git log --oneline
+142c66c Role monitoring : agent Zabbix 2 et cles du cluster sur n1 et n2
+73909ec OreadeTrack 1.1 - rolling update
+9cf11eb Role web Oreade - etat de reference v1.0
