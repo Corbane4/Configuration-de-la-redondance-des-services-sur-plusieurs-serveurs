@@ -1,0 +1,51 @@
+- name: Installer le depot Zabbix 7.0
+  ansible.builtin.apt:
+    deb: "{{ zabbix_release_url }}"
+  register: zbx_repo
+
+- name: Rafraichir le cache apt si le depot vient d'etre ajoute
+  ansible.builtin.apt:
+    update_cache: true
+  when: zbx_repo.changed
+
+- name: Installer l'agent Zabbix 2
+  ansible.builtin.apt:
+    name: zabbix-agent2
+    state: present
+
+- name: Configurer l'agent (serveur et nom d'hote)
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_agent2.conf
+    regexp: "^{{ item.cle }}="
+    line: "{{ item.cle }}={{ item.val }}"
+  loop:
+    - { cle: Server, val: "{{ zabbix_server_ip }}" }
+    - { cle: ServerActive, val: "{{ zabbix_server_ip }}" }
+    - { cle: Hostname, val: "{{ inventory_hostname }}" }
+  notify: Redemarrer zabbix-agent2
+
+- name: Deposer les cles personnalisees du cluster
+  ansible.builtin.copy:
+    dest: /etc/zabbix/zabbix_agent2.d/oreade-cluster.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      UserParameter=cluster.nodes.online,sudo -n /usr/sbin/crm_mon -1 | grep -oP 'Online: \[ \K[^\]]*' | wc -w
+      UserParameter=cluster.vip.local,ip -4 -o addr show dev enp0s8 | grep -c {{ oreade_vip }} || true
+  notify: Redemarrer zabbix-agent2
+
+- name: Autoriser l'agent a lire l'etat du cluster
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/zabbix-cluster
+    owner: root
+    group: root
+    mode: "0440"
+    content: "zabbix ALL=(root) NOPASSWD: /usr/sbin/crm_mon -1\n"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Activer et demarrer l'agent
+  ansible.builtin.systemd:
+    name: zabbix-agent2
+    state: started
+    enabled: true

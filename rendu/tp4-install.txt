@@ -1,0 +1,5 @@
+=== ss -lntp ===
+
+=== zabbix_server.log ===
+
+=== tables ===

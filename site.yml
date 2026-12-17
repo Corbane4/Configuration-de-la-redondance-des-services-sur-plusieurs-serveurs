@@ -7,3 +7,13 @@
     - name: Appliquer le role web
       ansible.builtin.include_role:
         name: web
+
+- name: Supervision des noeuds du cluster
+  hosts: cluster
+  roles:
+    - monitoring
+
+- name: Supervision des noeuds du cluster
+  hosts: cluster
+  roles:
+    - monitoring
